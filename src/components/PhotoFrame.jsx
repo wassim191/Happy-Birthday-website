@@ -19,6 +19,7 @@ export default function PhotoFrame({ src, cap, index, onUpload }) {
 
   useEffect(() => {
     const dialog = dialogRef.current
+    if (!dialog) return
     if (dialogOpen && !dialog.open) dialog.showModal()
     else if (!dialogOpen && dialog.open) dialog.close()
   }, [dialogOpen])
