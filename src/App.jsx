@@ -5,7 +5,7 @@ import { InputModeContext, useInputMode } from './hooks/useInputMode.js'
 import { createMusic } from './audio.js'
 import { gesture } from './gesture.js'
 import { pageVariants } from './motion.js'
-import { INSTRUMENTAL, SONGS, START_PAGE, THEMES } from './config.js'
+import { DEFAULT_MUSIC, INSTRUMENTAL, SONGS, START_PAGE, THEMES } from './config.js'
 import Particles from './components/Particles.jsx'
 import Sky from './components/Sky.jsx'
 import Gate from './components/Gate.jsx'
@@ -16,20 +16,28 @@ import LangSwitch from './components/LangSwitch.jsx'
 
 const LAST = 2
 const clamp = (n) => Math.max(0, Math.min(LAST, n))
-const MUSIC_KEY = 'birthday-page-music'
+const MUSIC_KEY = 'birthday-page-music-v2'
+const LEGACY_MUSIC_KEY = 'birthday-page-music'
 
 function loadMusicChoices() {
   try {
-    const saved = JSON.parse(localStorage.getItem(MUSIC_KEY) || '[]')
-    if (!Array.isArray(saved)) return [INSTRUMENTAL, INSTRUMENTAL, INSTRUMENTAL]
-    return Array.from({ length: LAST + 1 }, (_, i) =>
-      saved[i] === INSTRUMENTAL || SONGS.some((song) => song.id === saved[i])
-        ? saved[i]
-        : INSTRUMENTAL,
-    )
+    const saved = localStorage.getItem(MUSIC_KEY)
+    if (saved) return musicChoicesFrom(JSON.parse(saved))
+
+    const legacy = localStorage.getItem(LEGACY_MUSIC_KEY)
+    if (!legacy) return Array(LAST + 1).fill(DEFAULT_MUSIC)
+    return musicChoicesFrom(JSON.parse(legacy), true)
   } catch {
-    return [INSTRUMENTAL, INSTRUMENTAL, INSTRUMENTAL]
+    return Array(LAST + 1).fill(DEFAULT_MUSIC)
   }
+}
+
+function musicChoicesFrom(saved, migrateDefault = false) {
+  if (!Array.isArray(saved)) return Array(LAST + 1).fill(DEFAULT_MUSIC)
+  return Array.from({ length: LAST + 1 }, (_, i) => {
+    if (saved[i] === INSTRUMENTAL) return migrateDefault ? DEFAULT_MUSIC : INSTRUMENTAL
+    return SONGS.some((song) => song.id === saved[i]) ? saved[i] : DEFAULT_MUSIC
+  })
 }
 
 export default function App() {

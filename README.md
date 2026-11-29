@@ -45,7 +45,8 @@ and AVIF images up to 10 MB. Remove uploaded files from the Blob store in the Ve
 dashboard.
 
 **Songs:** the music selector appears after opening the site and remembers a separate
-choice for each page. The page instrumental is always available. To add a song, copy
+choice for each page. The Schnuffel MP3 is the default; the page instrumental is also
+available. To add a song, copy
 its audio file into `public/songs/` and add an entry to `SONGS` in `src/config.js`
 with a unique `id`, a display `title`, and its `/songs/filename.mp3` path.
 

@@ -9,6 +9,7 @@ export const ORDER = ['mom', 'home', 'sis'] // page order, left to right
 export const START_PAGE = 1
 
 export const INSTRUMENTAL = 'instrumental'
+export const DEFAULT_MUSIC = 'arabic-dub'
 export const SONGS = [
   {
     id: 'arabic-dub',
