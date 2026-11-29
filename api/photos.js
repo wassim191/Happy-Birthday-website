@@ -34,12 +34,12 @@ function hasValidPassword(clientPayload) {
     timingSafeEqual(supplied, configured)
 }
 
-async function getPhotos() {
+async function getPhotos(token) {
   const blobs = []
   let cursor
 
   do {
-    const page = await list({ prefix: PREFIX, cursor })
+    const page = await list({ prefix: PREFIX, cursor, token })
     blobs.push(...page.blobs)
     cursor = page.cursor
   } while (cursor)
@@ -59,34 +59,48 @@ async function getPhotos() {
   return photos
 }
 
-export default async function handler(request) {
+export default async function handler(request, response) {
+  const token = process.env.BLOB_READ_WRITE_TOKEN
+
   if (request.method === 'GET') {
+    if (!token) {
+      return response.status(503).json({ error: 'Photo storage is not configured.' })
+    }
     try {
-      return Response.json(
-        { photos: await getPhotos() },
-        { headers: { 'Cache-Control': 'no-store' } },
-      )
+      response.setHeader('Cache-Control', 'no-store')
+      return response.status(200).json({ photos: await getPhotos(token) })
     } catch (error) {
       console.error('Unable to list uploaded photos', error)
-      return Response.json({ error: 'Photo storage is unavailable.' }, { status: 503 })
+      return response.status(503).json({ error: 'Photo storage is unavailable.' })
     }
   }
 
   if (request.method !== 'POST') {
-    return Response.json({ error: 'Method not allowed.' }, { status: 405, headers: { Allow: 'GET, POST' } })
+    response.setHeader('Allow', 'GET, POST')
+    return response.status(405).json({ error: 'Method not allowed.' })
   }
 
-  let body
-  try {
-    body = await request.json()
-  } catch {
-    return Response.json({ error: 'Invalid upload request.' }, { status: 400 })
+  if (!token) {
+    return response.status(503).json({ error: 'Photo storage is not configured.' })
+  }
+
+  let body = request.body
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body)
+    } catch {
+      return response.status(400).json({ error: 'Invalid upload request.' })
+    }
+  }
+  if (!body || typeof body !== 'object') {
+    return response.status(400).json({ error: 'Invalid upload request.' })
   }
 
   try {
-    const response = await handleUpload({
+    const uploadResponse = await handleUpload({
       body,
       request,
+      token,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         if (!hasValidPassword(clientPayload)) {
           throw httpError(401, 'Incorrect photo upload password.')
@@ -103,13 +117,12 @@ export default async function handler(request) {
       },
     })
 
-    return Response.json(response)
+    return response.status(200).json(uploadResponse)
   } catch (error) {
     const status = error.statusCode || 500
     if (status >= 500) console.error('Unable to authorize photo upload', error)
-    return Response.json(
-      { error: status < 500 ? error.message : 'Photo upload is unavailable.' },
-      { status },
-    )
+    return response.status(status).json({
+      error: status < 500 ? error.message : 'Photo upload is unavailable.',
+    })
   }
 }
